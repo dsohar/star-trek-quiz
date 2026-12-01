@@ -86,6 +86,44 @@ volumes: [
             )
         } // End Build Image and Filesystem Scan
 
+       stage('Smoke Test') {
+            container('docker') {
+                withEnv(["SMOKE_IMAGE=${APP_IMAGE}:${APP_TAG}"]) {
+                    sh '''
+                        set -eu
+
+                        container_name="smoke-test-${BUILD_NUMBER}"
+
+                        cleanup() {
+                            docker rm -f "$container_name" >/dev/null 2>&1 || true
+                        }
+                        trap cleanup EXIT
+
+                        docker run -d \
+                            --name "$container_name" \
+                            -p 127.0.0.1:5001:5001 \
+                            "$SMOKE_IMAGE"
+
+                        echo "Waiting for the application health endpoint..."
+
+                        for attempt in $(seq 1 15); do
+                            if wget -q -O - http://127.0.0.1:5001/health; then
+                                echo "Smoke test passed!"
+                                exit 0
+                            fi
+
+                            echo "Not ready yet; retrying..."
+                            sleep 2
+                        done
+
+                        echo "Smoke test failed. Container logs:"
+                        docker logs "$container_name"
+                        exit 1
+                    '''
+                }
+            }
+        } // End Smoke Test
+
         stage('Security Scans') {
             parallel(
                 'Trivy Image Scan': {

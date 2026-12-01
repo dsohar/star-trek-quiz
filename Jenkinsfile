@@ -1,6 +1,8 @@
 @Library('my-shared-library') _
 
 def APP_NAME = "star-trek-quiz"
+def DEPARTMENT = "starfleet"
+def DEPLOY_ENV = "dev"
 def REPO = "dsohar"  // Replace with your DockerHub username
 def APP_IMAGE = "docker.io/${REPO}/${APP_NAME}"
 def APP_TAG = "2.2.${env.BUILD_NUMBER}"
@@ -209,7 +211,8 @@ volumes: [
                     sh """
                     
                         git clone https://${GIT_USERNAME}:${GIT_TOKEN}@github.com/dsohar/GitOps.git GitOps
-                        cp ${APP_NAME}-template.yaml GitOps/star-trek-quiz-template.yaml
+                        mkdir -p GitOps/systems/${DEPARTMENT}/${DEPLOY_ENV}
+                        cp ${APP_NAME}-template.yaml GitOps/systems/${DEPARTMENT}/${DEPLOY_ENV}/${APP_NAME}.yaml
 
                         cd GitOps
 
@@ -217,7 +220,7 @@ volumes: [
                         git config --global user.email "jenkins@local"
                         git config --global --add safe.directory /home/jenkins/agent/workspace/star-trek-quiz
                         
-                        git add star-trek-quiz-template.yaml
+                        git add systems/${DEPARTMENT}/${DEPLOY_ENV}/${APP_NAME}.yaml
 
                         if git diff --cached --quiet; then
                             echo "No changes to commit"

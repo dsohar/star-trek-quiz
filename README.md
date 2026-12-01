@@ -209,7 +209,7 @@ helm rollback enterprise <revision>
 
 The Jenkins pipeline uses a Kubernetes-based agent and loads the `my-shared-library` Jenkins shared library. The active pipeline stages are currently defined in the Jenkinsfile; the shared library's SonarQube calls remain commented out.
 
-After checkout, Jenkins builds a Docker image in parallel with a Trivy filesystem scan. It then runs three stages in parallel: a Trivy image scan, a Semgrep source-code scan, and a SonarQube placeholder that prints a message. Findings by Trivy and Semgrep are reported without failing the build.
+After checkout, Jenkins builds a Docker image in parallel with a Trivy filesystem scan. A smoke test then starts the image and checks the application's `/health` endpoint before the image is published. If the health check fails, the pipeline stops. Next, Jenkins runs three stages in parallel: a Trivy image scan, a Semgrep source-code scan, and a SonarQube placeholder that prints a message. Findings by Trivy and Semgrep are reported without failing the build.
 
 Jenkins tags the image as `2.2.<BUILD_NUMBER>` and pushes that version and `latest` to Docker Hub.
 
@@ -283,6 +283,17 @@ http://localhost:5001
 ---
 
 ## Versions
+
+### v2.2.x
+
+* Added a Jenkins pipeline running on a Kubernetes agent
+* Added Docker Hub publishing with build-numbered tags and `latest`
+* Added Trivy filesystem and image scans and a Semgrep source-code scan
+* Added a SonarQube placeholder for future integration
+* Added parallel pipeline stages and a pre-publish smoke test
+* Added Helm manifest generation with the build-numbered image tag
+* Added publishing of generated manifests to the GitOps repository
+* Added Argo CD deployment with manual synchronization
 
 ### v2.1.0
 

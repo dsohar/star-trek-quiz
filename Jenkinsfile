@@ -1,8 +1,23 @@
 @Library('my-shared-library') _
 
+properties([
+    parameters([
+        choice(
+            name: 'DEPARTMENT',
+            choices: ['Engineering', 'Science', 'Medical', 'Operations', 'Security'],
+            description: 'Department that owns the application'
+        ),
+        choice(
+            name: 'DEPLOY_ENV',
+            choices: ['dev', 'qa', 'prod'],
+            description: 'Environment for the GitOps manifest'
+        )
+    ])
+])
+
 def APP_NAME = "star-trek-quiz"
-def DEPARTMENT = "starfleet"
-def DEPLOY_ENV = "dev"
+def DEPARTMENT = params.DEPARTMENT ?: 'engineering'
+def DEPLOY_ENV = params.DEPLOY_ENV ?: 'dev'
 def REPO = "dsohar"  // Replace with your DockerHub username
 def APP_IMAGE = "docker.io/${REPO}/${APP_NAME}"
 def APP_TAG = "2.2.${env.BUILD_NUMBER}"

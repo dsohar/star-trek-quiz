@@ -31,6 +31,12 @@ podTemplate(cloud: 'kubernetes', containers: [
         command: 'cat', 
         ttyEnabled: true
     ),
+    containerTemplate(
+        name: 'semgrep',
+        image: 'semgrep/semgrep:latest',
+        command: 'cat',
+        ttyEnabled: true
+    ),
 ], 
 volumes: [
     emptyDirVolume(mountPath: '/var/lib/docker', memory: false)
@@ -126,7 +132,15 @@ volumes: [
                         //     }
                         // }
                     }
-                } // End SonarQube Scan
+                }, // End SonarQube Scan
+
+                'Semgrep Scan': {
+                    stage('Semgrep Scan') {
+                        container('semgrep') {
+                            sh 'semgrep scan --config auto .'
+                        }
+                    }
+                } // End Semgrep Scan
             )
         } // End Security Scans
 

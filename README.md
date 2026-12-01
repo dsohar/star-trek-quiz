@@ -3,6 +3,8 @@
 * 🐳 **Docker Hub:** https://hub.docker.com/r/dsohar/star-trek-quiz
 * 💻 **GitHub Repository:** https://github.com/dsohar/star-trek-quiz
 * 🚀 **GitOps Repository:** https://github.com/dsohar/GitOps
+* 🏗️ **Terraform Repository:** https://github.com/dsohar/starfleet-engineering
+* 📚 **Jenkins Shared Library:** https://github.com/dsohar/my-shared-library
 
 ## Overview
 

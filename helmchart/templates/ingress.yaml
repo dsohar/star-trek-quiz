@@ -10,7 +10,7 @@ spec:
   ingressClassName: {{ .Values.ingress.className }}
 
   rules:
-    - host: star-trek-quiz.{{ .Values.ingress.ip }}.nip.io
+    - host: {{ .Values.ingress.host | default (printf "%s.%s.nip.io" .Release.Name .Values.ingress.ip) | quote }}
       http:
         paths:
           - path: /

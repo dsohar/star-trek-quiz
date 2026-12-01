@@ -182,7 +182,7 @@ kubectl get ingress
 The chart constructs the host from `ingress.ip` (default `192.168.49.2`) and routes `/`. Set `--set ingress.ip=<INGRESS-IP>` on install or upgrade if needed, and ensure the NGINX ingress controller and DNS routing are available. Then open:
 
 ```text
-http://star-trek-quiz.<INGRESS-IP>.nip.io/
+http://enterprise.<INGRESS-IP>.nip.io/
 ```
 
 
@@ -228,7 +228,7 @@ A sync applies the desired manifest; it does not make a mutable `latest` tag ide
 * **Leaderboard:** Each Pod writes its own local JSON file; scores are neither shared nor durable across container replacement.
 * **Flask secret:** The chart's `replace-me` value is a demo placeholder. The generated GitOps manifest includes it as Kubernetes Secret `stringData`; use an appropriate secret-management approach for a real deployment and do not commit real keys.
 * **Trivy:** The scan reports HIGH and CRITICAL findings but does not fail the pipeline on vulnerabilities.
-* **Ingress:** The host pattern and default IP are specific to the exercise. The IP is configurable in Helm values, but the hostname pattern is hardcoded in the template and must suit the cluster's routing.
+* **Ingress:** By default, the hostname uses the Helm release name and `ingress.ip` to form `<release-name>.<IP>.nip.io`. The default IP is specific to the exercise; set `ingress.ip` for your cluster or provide a complete hostname with `ingress.host`.
 
 ---
 

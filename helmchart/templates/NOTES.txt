@@ -10,7 +10,7 @@ Port:
   {{ .Values.service.port }}
 
 Ingress:
-  star-trek-quiz.{{ .Values.ingress.ip }}.nip.io
+  {{ .Values.ingress.host | default (printf "%s.%s.nip.io" .Release.Name .Values.ingress.ip) }}
 
 Status:
   The clown can stay, but the Ferengi in the gorilla suit has to go.

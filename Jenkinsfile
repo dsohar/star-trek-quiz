@@ -48,11 +48,11 @@ volumes: [
 	    // checkout scm
         //   }
         // } // end chackout
-        stage('checkout') {
+        stage('Checkout') {
             container('jnlp') {
                 checkout scm
             }
-        } // end checkout
+        } // end Checkout
 
         stage('Build Image and Filesystem Scan') {
             parallel(

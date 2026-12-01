@@ -48,19 +48,37 @@ volumes: [
             }
         } // end checkout
 
-        stage('Build Docker Image') {
-            container('docker') {
-                script {
-                    dockerImage = docker.build(
-                        "${APP_IMAGE}:${APP_TAG}",
-                        "."
-                    )
+        stage('Build Image and Filesystem Scan') {
+            parallel(
+                'Build Docker Image': {
+                    stage('Build Docker Image') {
+                        container('docker') {
+                            script {
+                                dockerImage = docker.build(
+                                    "${APP_IMAGE}:${APP_TAG}",
+                                    "."
+                                )
 
-                    // Confirm that the image now exists
-                    sh "docker image inspect ${APP_IMAGE}:${APP_TAG}"
-                }
-            }
-        }
+                                sh "docker image inspect ${APP_IMAGE}:${APP_TAG}"
+                            }
+                        }
+                    }
+                }, // End Build Docker Image
+                'Trivy Filesystem Scan': {
+                    stage('Trivy Filesystem Scan') {
+                        container('deployer') {
+                            sh '''
+                                trivy fs \
+                                    --severity HIGH,CRITICAL \
+                                    --no-progress \
+                                    --exit-code 0 \
+                                    .
+                            '''
+                        }
+                    }
+                } // End Trivy Filesystem Scan
+            )
+        } // End Build Image and Filesystem Scan
 
         stage('Security Scans') {
             parallel(
@@ -92,7 +110,8 @@ volumes: [
                             }
                         }
                     }
-                },
+                }, // End Trivy Image Scan
+
                 'SonarQube Scan': {
                     stage('SonarQube Scan') {
                         echo 'Running SonarQube Scan...'
@@ -107,9 +126,10 @@ volumes: [
                         //     }
                         // }
                     }
-                }
+                } // End SonarQube Scan
             )
-        }
+        } // End Security Scans
+
         stage('Push to DockerHub') {
             container('docker') {
                 docker.withRegistry('https://index.docker.io/v1/', 'dockerhub-creds') {
@@ -117,13 +137,13 @@ volumes: [
                     dockerImage.push('latest')
                 }
             }
-        } //end push
+        } // End Push to DockerHub
 
         stage('Create HELM Template') {
             container('deployer') {
                 sh "helm template ${APP_NAME} ./helmchart --set-string image.tag=${APP_TAG} > ${APP_NAME}-template.yaml"
             }
-        } // end HELM Teamplate
+        } // End Create HELM Template
 
         stage('Push Template to GitOps') {
             container('deployer') {
@@ -157,6 +177,6 @@ volumes: [
                     
                 } 
             }
-        }
+        } // End Push Template to GitOps
     }
 }

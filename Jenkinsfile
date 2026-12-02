@@ -11,11 +11,6 @@ properties([
             name: 'DEPLOY_ENV',
             choices: ['dev', 'qa', 'prod'],
             description: 'Environment for the GitOps manifest'
-        ),
-        booleanParam(
-            name: 'FAIL_ON_CRITICAL',
-            defaultValue: false,
-            description: 'Fail the build if Trivy finds critical vulnerabilities'
         )
     ])
 ])
@@ -101,18 +96,16 @@ volumes: [
                                     --no-progress \
                                     --exit-code 0 \
                                     .
-                            '''
+                            ''' // Report High and Critical
 
-                            if (params.FAIL_ON_CRITICAL) {
-                                sh '''
-                                    trivy fs \
-                                        --scanners vuln \
-                                        --severity CRITICAL \
-                                        --no-progress \
-                                        --exit-code 1 \
-                                        .
-                                '''
-                            }
+                            sh '''
+                                trivy fs \
+                                    --scanners vuln \
+                                    --severity CRITICAL \
+                                    --no-progress \
+                                    --exit-code 1 \ 
+                                    .
+                            ''' // Fail on Critical
                         }
                     }
                 } // End Trivy Filesystem Scan
@@ -180,18 +173,16 @@ volumes: [
                                             --severity HIGH,CRITICAL \
                                             --no-progress \
                                             --exit-code 0
-                                    """
+                                    """ // Report High and Critical
 
-                                    if (params.FAIL_ON_CRITICAL) {
-                                        sh """
-                                            trivy image \
-                                                --input ${imageArchive} \
-                                                --scanners vuln \
-                                                --severity CRITICAL \
-                                                --no-progress \
-                                                --exit-code 1
-                                        """
-                                    }
+                                    sh """
+                                        trivy image \
+                                            --input ${imageArchive} \
+                                            --scanners vuln \
+                                            --severity CRITICAL \
+                                            --no-progress \
+                                            --exit-code 1
+                                    """ // Fail on Critical
                                 }
                             } finally {
                                 sh "rm -f ${imageArchive}"

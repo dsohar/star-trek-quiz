@@ -217,7 +217,9 @@ Jenkins tags the image as `2.2.<BUILD_NUMBER>` and pushes that version and `late
 
 Jenkins renders `./helmchart` with `helm template`, setting the image tag to the current build number. It commits the generated manifest to the [GitOps repository](https://github.com/dsohar/GitOps), under: `systems/<department>/<environment>/star-trek-quiz.yaml`
 
-The Jenkins job provides department and environment choices, defaulting to `engineering` and `dev`. The current Argo CD ApplicationSet discovers dev manifests and creates an Application for each one. The generated Application automatically syncs changes and restores manual changes to the desired state with self-healing. Automatic pruning is not enabled.
+The Jenkins job provides department and environment choices, defaulting to `engineering` and `dev`. The Argo CD ApplicationSet currently discovers dev manifests and creates an Application for each one. Each Application deploys to the namespace named after its department, creating the namespace if needed.
+
+The generated Applications automatically sync Git changes, restore manual changes with self-healing, and prune resources that have been removed from their desired manifests.
 
 ### Argo CD sync and rollback
 
@@ -297,7 +299,7 @@ http://localhost:5001
 * Added parallel pipeline stages and a pre-publish smoke test
 * Added Helm manifest generation with the build-numbered image tag
 * Added publishing of generated manifests to the GitOps repository
-* Added an Argo CD ApplicationSet with automatic sync and self-healing
+* Added an Argo CD ApplicationSet with department namespaces, automatic sync, self-healing, and pruning
 
 ### v2.1.0
 

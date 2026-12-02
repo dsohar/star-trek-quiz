@@ -213,15 +213,17 @@ After checkout, Jenkins builds a Docker image in parallel with a Trivy filesyste
 
 Jenkins tags the image as `2.2.<BUILD_NUMBER>` and pushes that version and `latest` to Docker Hub.
 
-Jenkins then renders `./helmchart` with `helm template` and commits the generated `star-trek-quiz-template.yaml` to the [GitOps repository](https://github.com/dsohar/GitOps) when it changes. The pipeline passes the build-numbered image tag to Helm, so the generated manifest specifies that build. After Jenkins commits the updated manifest, manually sync the Argo CD application and verify the deployment.
+Jenkins renders `./helmchart` with `helm template`, setting the image tag to the current build number. It commits the generated manifest to the [GitOps repository](https://github.com/dsohar/GitOps), under: `systems/<department>/<environment>/star-trek-quiz.yaml`
 
-### Manual Argo CD sync
+The Jenkins job provides department and environment choices, defaulting to `engineering` and `dev`. The current Argo CD ApplicationSet discovers dev manifests and creates an Application for each one. The generated Application automatically syncs changes and restores manual changes to the desired state with self-healing. Automatic pruning is not enabled.
 
-1. Confirm that the desired manifest and image tag are committed to the GitOps repository's `main` branch. The supplied Argo CD Application points to the repository root and the `default` namespace.
-2. In the Argo CD UI, refresh the `star-trek-quiz` application and review the differences.
-3. Select **Sync**, confirm the operation, and check that the application and its resources become healthy. Verify the running image and tag in the Deployment or Pods.
+### Argo CD sync and rollback
 
-A sync applies the desired manifest; it does not make a mutable `latest` tag identify a particular build. Direct `helm install`, `helm upgrade`, and `helm rollback` operate on a Helm release and are not the GitOps deployment or rollback procedure. For GitOps rollback, restore the desired manifest in Git and manually sync it in Argo CD.
+For the current dev setup, Argo CD automatically syncs changes committed to the GitOps repository. Check the Application in Argo CD to confirm it becomes Synced and Healthy and that the Pods use the expected image tag.
+
+To roll back a GitOps deployment, restore the desired manifest in Git and commit the change. Argo CD will then sync that version. Direct `helm install`, `helm upgrade`, and `helm rollback` manage a separate Helm release and are not the GitOps deployment or rollback procedure.
+
+The repository layout allows additional environment folders, but QA and production clusters and their Argo CD destination mappings have not yet been configured.
 
 ### Course project limitations
 
@@ -293,7 +295,7 @@ http://localhost:5001
 * Added parallel pipeline stages and a pre-publish smoke test
 * Added Helm manifest generation with the build-numbered image tag
 * Added publishing of generated manifests to the GitOps repository
-* Added Argo CD deployment with manual synchronization
+* Added an Argo CD ApplicationSet with automatic sync and self-healing
 
 ### v2.1.0
 

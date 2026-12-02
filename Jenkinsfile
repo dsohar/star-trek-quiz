@@ -69,15 +69,13 @@ volumes: [
             container('jnlp') {
                 checkout scm
             }
-        } // end Checkout
 
-        stage('Notify Slack') {
             slackSend(
                 channel: '#jenkins-alerts',
                 color: 'good',
                 message: "Build #${env.BUILD_NUMBER}: checkout completed."
             )
-        }
+        } // End of Checkout
 
         stage('Build Image and Filesystem Scan') {
             parallel(
@@ -118,6 +116,11 @@ volumes: [
                     }
                 } // End Trivy Filesystem Scan
             )
+
+            slackSend(
+                channel: '#jenkins-alerts',
+                message: "Build #${env.BUILD_NUMBER}: Docker image and filesystem scan completed."
+            )
         } // End Build Image and Filesystem Scan
 
        stage('Smoke Test') {
@@ -156,6 +159,10 @@ volumes: [
                     '''
                 }
             }
+            slackSend(
+                channel: '#jenkins-alerts',
+                message: "Build #${env.BUILD_NUMBER}: smoke test passed."
+            )
         } // End Smoke Test
 
         stage('Security Scans') {
@@ -223,6 +230,11 @@ volumes: [
                     }
                 } // End Semgrep Scan
             )
+
+            slackSend(
+                channel: '#jenkins-alerts',
+                message: "Build #${env.BUILD_NUMBER}: security scans completed."
+            )
         } // End Security Scans
 
         stage('Push to DockerHub') {
@@ -232,12 +244,21 @@ volumes: [
                     dockerImage.push('latest')
                 }
             }
+            slackSend(
+                channel: '#jenkins-alerts',
+                message: "Build #${env.BUILD_NUMBER}: image pushed to Docker Hub."
+            )
         } // End Push to DockerHub
 
         stage('Create HELM Template') {
             container('deployer') {
                 sh "helm template ${APP_NAME} ./helmchart --set-string image.tag=${APP_TAG} > ${APP_NAME}-template.yaml"
             }
+            slackSend(
+                channel: '#jenkins-alerts',
+                color: 'good',
+                message: "Build #${env.BUILD_NUMBER}: HELM template created."
+            )
         } // End Create HELM Template
 
         stage('Push Template to GitOps') {
@@ -273,6 +294,17 @@ volumes: [
                     
                 } 
             }
+            slackSend(
+                channel: '#jenkins-alerts',
+                color: 'good',
+                message: "Build #${env.BUILD_NUMBER}: Template pushed to GitOps."
+            )
         } // End Push Template to GitOps
+
+        slackSend(
+            channel: '#jenkins-alerts',
+            color: 'good',
+            message: "Build #${env.BUILD_NUMBER} completed successfully!!"
+        )
     }
 }

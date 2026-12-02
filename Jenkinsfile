@@ -128,7 +128,7 @@ volumes: [
                                     trivy fs \
                                         --severity HIGH,CRITICAL \
                                         --no-progress \
-                                        --exit-code 0 \
+                                        --exit-code 1 \
                                         .
                                 ''' // Report High and Critical
 

@@ -162,6 +162,8 @@ The deployment includes:
 * CPU and memory resource requests and limits
 * Pod anti-affinity to prefer distributing replicas across different Kubernetes nodes.
 
+Ingress is enabled by default. To render or install the chart without an Ingress, set `ingress.enabled=false`.
+
 The chart defaults to the `latest` image tag. This section describes a **direct Helm release**; it is separate from the Argo CD GitOps workflow below. Do not manage the same Kubernetes resources through both methods.
 
 ### Install the Application

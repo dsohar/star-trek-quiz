@@ -18,6 +18,7 @@ service:
   port: 5001
 
 ingress:
+  enabled: true
   className: nginx
   host: ""
   ip: 192.168.49.2

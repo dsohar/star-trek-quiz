@@ -9,8 +9,15 @@ Service:
 Port:
   {{ .Values.service.port }}
 
+{{- if .Values.ingress.enabled }}
+
 Ingress:
   {{ .Values.ingress.host | default (printf "%s.%s.nip.io" .Release.Name .Values.ingress.ip) }}
+{{- else }}
+
+Ingress:
+  Disabled
+{{- end }}
 
 Status:
   The clown can stay, but the Ferengi in the gorilla suit has to go.

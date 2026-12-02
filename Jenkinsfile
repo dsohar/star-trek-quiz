@@ -71,6 +71,14 @@ volumes: [
             }
         } // end Checkout
 
+        stage('Notify Slack') {
+            slackSend(
+                channel: '#jenkins-alerts',
+                color: 'good',
+                message: "Build #${env.BUILD_NUMBER}: checkout completed."
+            )
+        }
+
         stage('Build Image and Filesystem Scan') {
             parallel(
                 'Build Docker Image': {

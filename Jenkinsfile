@@ -11,6 +11,11 @@ properties([
             name: 'DEPLOY_ENV',
             choices: ['dev', 'qa', 'prod'],
             description: 'Environment for the GitOps manifest'
+        ),
+        booleanParam(
+            name: 'FAIL_ON_CRITICAL',
+            defaultValue: false,
+            description: 'Fail the build if Trivy finds critical vulnerabilities'
         )
     ])
 ])
@@ -97,6 +102,17 @@ volumes: [
                                     --exit-code 0 \
                                     .
                             '''
+
+                            if (params.FAIL_ON_CRITICAL) {
+                                sh '''
+                                    trivy fs \
+                                        --scanners vuln \
+                                        --severity CRITICAL \
+                                        --no-progress \
+                                        --exit-code 1 \
+                                        .
+                                '''
+                            }
                         }
                     }
                 } // End Trivy Filesystem Scan
@@ -165,6 +181,17 @@ volumes: [
                                             --no-progress \
                                             --exit-code 0
                                     """
+
+                                    if (params.FAIL_ON_CRITICAL) {
+                                        sh """
+                                            trivy image \
+                                                --input ${imageArchive} \
+                                                --scanners vuln \
+                                                --severity CRITICAL \
+                                                --no-progress \
+                                                --exit-code 1
+                                        """
+                                    }
                                 }
                             } finally {
                                 sh "rm -f ${imageArchive}"

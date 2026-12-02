@@ -74,13 +74,13 @@ volumes: [
                 slackSend(
                     channel: '#jenkins-alerts',
                     color: 'good',
-                    message: "Build #${env.BUILD_NUMBER}: Checkout completed."
+                    message: "Build #${env.BUILD_NUMBER}: Checkout completed"
                 )
             } catch (Exception err) {
                 slackSend(
                     channel: '#jenkins-alerts',
                     color: 'danger',
-                    message: "Build #${env.BUILD_NUMBER}: Checkout failed."
+                    message: "Build #${env.BUILD_NUMBER}: Checkout failed"
                 )
                 throw err
             }
@@ -104,13 +104,13 @@ volumes: [
                             slackSend(
                                 channel: '#jenkins-alerts',
                                 color: 'good',
-                                message: "Build #${env.BUILD_NUMBER}: Docker image was created."
+                                message: "Build #${env.BUILD_NUMBER}: Docker image was created"
                             )
                         } catch (Exception err) {
                             slackSend(
                                 channel: '#jenkins-alerts',
                                 color: 'danger',
-                                message: "Build #${env.BUILD_NUMBER}: Checkout failed."
+                                message: "Build #${env.BUILD_NUMBER}: Docker image creation failed"
                             )
                             throw err
                         }
@@ -118,214 +118,299 @@ volumes: [
                 }, // End Build Docker Image
                 'Trivy Filesystem Scan': {
                     stage('Trivy Filesystem Scan') {
-                        container('deployer') {
-                            sh '''
-                                trivy fs \
-                                    --severity HIGH,CRITICAL \
-                                    --no-progress \
-                                    --exit-code 0 \
-                                    .
-                            ''' // Report High and Critical
+                        try {
+                            container('deployer') {
+                                sh '''
+                                    trivy fs \
+                                        --severity HIGH,CRITICAL \
+                                        --no-progress \
+                                        --exit-code 0 \
+                                        .
+                                ''' // Report High and Critical
 
-                            sh '''
-                                trivy fs \
-                                    --scanners vuln \
-                                    --severity CRITICAL \
-                                    --no-progress \
-                                    --exit-code 1 \
-                                    .
-                            ''' // Fail on Critical
+                                sh '''
+                                    trivy fs \
+                                        --scanners vuln \
+                                        --severity CRITICAL \
+                                        --no-progress \
+                                        --exit-code 1 \
+                                        .
+                                ''' // Fail on Critical
+                            }
+                            slackSend(
+                                channel: '#jenkins-alerts',
+                                color: 'good',
+                                message: "Build #${env.BUILD_NUMBER}: Trivy filesystem scan completed"
+                            )
+                        } catch (Exception err) {
+                            slackSend(
+                                channel: '#jenkins-alerts',
+                                color: 'danger',
+                                message: "Build #${env.BUILD_NUMBER}: Trivy filesystem scan failed"
+                            )
+                            throw err
                         }
                     }
                 } // End Trivy Filesystem Scan
             )
-
-            slackSend(
-                channel: '#jenkins-alerts',
-                color: 'good',
-                message: "Build #${env.BUILD_NUMBER}: Docker image and filesystem scan completed."
-            )
         } // End Build Image and Filesystem Scan
 
        stage('Smoke Test') {
-            container('docker') {
-                withEnv(["SMOKE_IMAGE=${APP_IMAGE}:${APP_TAG}"]) {
-                    sh '''
-                        set -eu
+            try {
+                container('docker') {
+                    withEnv(["SMOKE_IMAGE=${APP_IMAGE}:${APP_TAG}"]) {
+                        sh '''
+                            set -eu
 
-                        container_name="smoke-test-${BUILD_NUMBER}"
+                            container_name="smoke-test-${BUILD_NUMBER}"
 
-                        cleanup() {
-                            docker rm -f "$container_name" >/dev/null 2>&1 || true
-                        }
-                        trap cleanup EXIT
+                            cleanup() {
+                                docker rm -f "$container_name" >/dev/null 2>&1 || true
+                            }
+                            trap cleanup EXIT
 
-                        docker run -d \
-                            --name "$container_name" \
-                            -p 127.0.0.1:5001:5001 \
-                            "$SMOKE_IMAGE"
+                            docker run -d \
+                                --name "$container_name" \
+                                -p 127.0.0.1:5001:5001 \
+                                "$SMOKE_IMAGE"
 
-                        echo "Waiting for the application health endpoint..."
+                            echo "Waiting for the application health endpoint..."
 
-                        for attempt in $(seq 1 15); do
-                            if wget -q -O - http://127.0.0.1:5001/health; then
-                                echo "Smoke test passed!"
-                                exit 0
-                            fi
+                            for attempt in $(seq 1 15); do
+                                if wget -q -O - http://127.0.0.1:5001/health; then
+                                    echo "Smoke test passed!"
+                                    exit 0
+                                fi
 
-                            echo "Not ready yet; retrying..."
-                            sleep 2
-                        done
+                                echo "Not ready yet; retrying..."
+                                sleep 2
+                            done
 
-                        echo "Smoke test failed. Container logs:"
-                        docker logs "$container_name"
-                        exit 1
-                    '''
+                            echo "Smoke test failed. Container logs:"
+                            docker logs "$container_name"
+                            exit 1
+                        '''
+                    }
                 }
+                slackSend(
+                    channel: '#jenkins-alerts',
+                    color: 'good',
+                    message: "Build #${env.BUILD_NUMBER}: Smoke test passed"
+                )
+            } catch (Exception err) {
+                slackSend(
+                    channel: '#jenkins-alerts',
+                    color: 'danger',
+                    message: "Build #${env.BUILD_NUMBER}: Smoke test failed"
+                )
+                throw err
             }
-            slackSend(
-                channel: '#jenkins-alerts',
-                color: 'good',
-                message: "Build #${env.BUILD_NUMBER}: smoke test passed."
-            )
         } // End Smoke Test
 
         stage('Security Scans') {
             parallel(
                 'Trivy Image Scan': {
                     stage('Trivy Image Scan') {
-                        script {
-                            def imageArchive = "${APP_NAME}-${env.BUILD_NUMBER}.tar"
+                        try {
+                            script {
+                                def imageArchive = "${APP_NAME}-${env.BUILD_NUMBER}.tar"
 
-                            try {
-                                container('docker') {
-                                    sh """
-                                        docker save \
-                                            ${APP_IMAGE}:${APP_TAG} \
-                                            -o ${imageArchive}
-                                    """
+                                try {
+                                    container('docker') {
+                                        sh """
+                                            docker save \
+                                                ${APP_IMAGE}:${APP_TAG} \
+                                                -o ${imageArchive}
+                                        """
+                                    }
+
+                                    container('deployer') {
+                                        sh """
+                                            trivy image \
+                                                --input ${imageArchive} \
+                                                --severity HIGH,CRITICAL \
+                                                --no-progress \
+                                                --exit-code 0
+                                        """ // Report High and Critical
+
+                                        sh """
+                                            trivy image \
+                                                --input ${imageArchive} \
+                                                --scanners vuln \
+                                                --severity CRITICAL \
+                                                --no-progress \
+                                                --exit-code 1
+                                        """ // Fail on Critical
+                                    }
+                                } finally {
+                                    sh "rm -f ${imageArchive}"
                                 }
-
-                                container('deployer') {
-                                    sh """
-                                        trivy image \
-                                            --input ${imageArchive} \
-                                            --severity HIGH,CRITICAL \
-                                            --no-progress \
-                                            --exit-code 0
-                                    """ // Report High and Critical
-
-                                    sh """
-                                        trivy image \
-                                            --input ${imageArchive} \
-                                            --scanners vuln \
-                                            --severity CRITICAL \
-                                            --no-progress \
-                                            --exit-code 1
-                                    """ // Fail on Critical
-                                }
-                            } finally {
-                                sh "rm -f ${imageArchive}"
                             }
+                            slackSend(
+                                channel: '#jenkins-alerts',
+                                color: 'good',
+                                message: "Build #${env.BUILD_NUMBER}: Trivy image scan completed"
+                            )
+                        } catch (Exception err) {
+                            slackSend(
+                                channel: '#jenkins-alerts',
+                                color: 'danger',
+                                message: "Build #${env.BUILD_NUMBER}: Trivy image scan failed"
+                            )
+                            throw err
                         }
                     }
                 }, // End Trivy Image Scan
 
                 'SonarQube Scan': {
                     stage('SonarQube Scan') {
-                        echo 'Running SonarQube Scan...'
-                        // container('deployer') {
-                        //     script {
-                        //         codeQuality.sonarCreateProject(APP_NAME)
-                        //     }
-                        // }
-                        // container('jnlp') {
-                        //     script {
-                        //         codeQuality.sonarLocalScan()
-                        //     }
-                        // }
+                        try {
+                            echo 'Running SonarQube Scan...'
+                            // container('deployer') {
+                            //     script {
+                            //         codeQuality.sonarCreateProject(APP_NAME)
+                            //     }
+                            // }
+                            // container('jnlp') {
+                            //     script {
+                            //         codeQuality.sonarLocalScan()
+                            //     }
+                            // }
+                            slackSend(
+                                channel: '#jenkins-alerts',
+                                color: 'good',
+                                message: "Build #${env.BUILD_NUMBER}: SonarQube placeholder completed (scan not enabled)"
+                            )                       
+                        } catch (Exception err) {
+                            slackSend(
+                                channel: '#jenkins-alerts',
+                                color: 'danger',
+                                message: "Build #${env.BUILD_NUMBER}: SonarQube scan failed"
+                            )
+                            throw err
+                        }
                     }
                 }, // End SonarQube Scan
 
                 'Semgrep Scan': {
                     stage('Semgrep Scan') {
-                        container('semgrep') {
-                            sh 'semgrep scan --config auto .'
+                        try {
+                            container('semgrep') {
+                                sh 'semgrep scan --config auto .'
+                            }
+                            slackSend(
+                                channel: '#jenkins-alerts',
+                                color: 'good',
+                                message: "Build #${env.BUILD_NUMBER}: Semgrep scan completed"
+                            )                        
+                        } catch (Exception err) {
+                            slackSend(
+                                channel: '#jenkins-alerts',
+                                color: 'danger',
+                                message: "Build #${env.BUILD_NUMBER}: Semgrep scan failed"
+                            )
+                            throw err
                         }
                     }
                 } // End Semgrep Scan
             )
-
-            slackSend(
-                channel: '#jenkins-alerts',
-                color: 'good',
-                message: "Build #${env.BUILD_NUMBER}: security scans completed."
-            )
         } // End Security Scans
 
         stage('Push to DockerHub') {
-            container('docker') {
-                docker.withRegistry('https://index.docker.io/v1/', 'dockerhub-creds') {
-                    dockerImage.push()
-                    dockerImage.push('latest')
+            try {
+                container('docker') {
+                    docker.withRegistry('https://index.docker.io/v1/', 'dockerhub-creds') {
+                        dockerImage.push()
+                        dockerImage.push('latest')
+                    }
                 }
+                slackSend(
+                    channel: '#jenkins-alerts',
+                    color: 'good',
+                    message: "Build #${env.BUILD_NUMBER}: Image pushed to Docker Hub"
+                )
+            } catch (Exception err) {
+                slackSend(
+                    channel: '#jenkins-alerts',
+                    color: 'danger',
+                    message: "Build #${env.BUILD_NUMBER}: Image push to Docker hub failed"
+                )
+                throw err
             }
-            slackSend(
-                channel: '#jenkins-alerts',
-                color: 'good',
-                message: "Build #${env.BUILD_NUMBER}: image pushed to Docker Hub."
-            )
         } // End Push to DockerHub
 
         stage('Create HELM Template') {
-            container('deployer') {
-                sh "helm template ${APP_NAME} ./helmchart --set-string image.tag=${APP_TAG} > ${APP_NAME}-template.yaml"
+            try {
+                container('deployer') {
+                    sh "helm template ${APP_NAME} ./helmchart --set-string image.tag=${APP_TAG} > ${APP_NAME}-template.yaml"
+                }
+                slackSend(
+                    channel: '#jenkins-alerts',
+                    color: 'good',
+                    message: "Build #${env.BUILD_NUMBER}: HELM template created"
+                )
+            } catch (Exception err) {
+                slackSend(
+                    channel: '#jenkins-alerts',
+                    color: 'danger',
+                    message: "Build #${env.BUILD_NUMBER}: HELM template creation failed"
+                )
+                throw err
             }
-            slackSend(
-                channel: '#jenkins-alerts',
-                color: 'good',
-                message: "Build #${env.BUILD_NUMBER}: HELM template created."
-            )
         } // End Create HELM Template
 
         stage('Push Template to GitOps') {
-            container('deployer') {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'github-cred',
-                        usernameVariable: 'GIT_USERNAME',
-                        passwordVariable: 'GIT_TOKEN'
-                    )
-                ]) {
-                    sh """
-                    
-                        git clone https://${GIT_USERNAME}:${GIT_TOKEN}@github.com/dsohar/GitOps.git GitOps
-                        mkdir -p GitOps/systems/${DEPARTMENT}/${DEPLOY_ENV}
-                        cp ${APP_NAME}-template.yaml GitOps/systems/${DEPARTMENT}/${DEPLOY_ENV}/${APP_NAME}.yaml
-
-                        cd GitOps
-
-                        git config --global user.name "Jenkins"
-                        git config --global user.email "jenkins@local"
-                        git config --global --add safe.directory /home/jenkins/agent/workspace/star-trek-quiz
+            try {
+                container('deployer') {
+                    withCredentials([
+                        usernamePassword(
+                            credentialsId: 'github-cred',
+                            usernameVariable: 'GIT_USERNAME',
+                            passwordVariable: 'GIT_TOKEN'
+                        )
+                    ]) {
+                        sh """
                         
-                        git add systems/${DEPARTMENT}/${DEPLOY_ENV}/${APP_NAME}.yaml
+                            git clone https://${GIT_USERNAME}:${GIT_TOKEN}@github.com/dsohar/GitOps.git GitOps
+                            mkdir -p GitOps/systems/${DEPARTMENT}/${DEPLOY_ENV}
+                            cp ${APP_NAME}-template.yaml GitOps/systems/${DEPARTMENT}/${DEPLOY_ENV}/${APP_NAME}.yaml
 
-                        if git diff --cached --quiet; then
-                            echo "No changes to commit"
-                        else
-                            git commit -m 'Update ${APP_NAME} template'
-                            git push origin main
-                        fi
-                    """
-                    
-                } 
+                            cd GitOps
+
+                            git config --global user.name "Jenkins"
+                            git config --global user.email "jenkins@local"
+                            git config --global --add safe.directory /home/jenkins/agent/workspace/star-trek-quiz
+                            
+                            git add systems/${DEPARTMENT}/${DEPLOY_ENV}/${APP_NAME}.yaml
+
+                            if git diff --cached --quiet; then
+                                echo "No changes to commit"
+                            else
+                                git commit -m 'Update ${APP_NAME} template'
+                                git push origin main
+                            fi
+                        """
+                        
+                    } 
+                }
+                slackSend(
+                    channel: '#jenkins-alerts',
+                    color: 'good',
+                    message: "Build #${env.BUILD_NUMBER}: GitOps stage completed"
+                )
+            } catch (Exception err) {
+                slackSend(
+                    channel: '#jenkins-alerts',
+                    color: 'danger',
+                    message: "Build #${env.BUILD_NUMBER}: Template push to GitOps failed"
+                )
+                throw err
             }
-            slackSend(
-                channel: '#jenkins-alerts',
-                color: 'good',
-                message: "Build #${env.BUILD_NUMBER}: Template pushed to GitOps."
-            )
         } // End Push Template to GitOps
+        slackSend(
+            channel: '#jenkins-alerts',
+            color: 'good',
+            message: "Build #${env.BUILD_NUMBER}: Build Completed"
+        )
     }
 }

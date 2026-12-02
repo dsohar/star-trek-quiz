@@ -103,7 +103,7 @@ volumes: [
                                     --scanners vuln \
                                     --severity CRITICAL \
                                     --no-progress \
-                                    --exit-code 1 
+                                    --exit-code 1 \
                                     .
                             ''' // Fail on Critical
                         }

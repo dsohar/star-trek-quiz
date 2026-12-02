@@ -65,31 +65,54 @@ volumes: [
 	    // checkout scm
         //   }
         // } // end chackout
-        stage('Checkout') {
-            container('jnlp') {
-                checkout scm
-            }
 
-            slackSend(
-                channel: '#jenkins-alerts',
-                color: 'good',
-                message: "Build #${env.BUILD_NUMBER}: checkout completed."
-            )
+        stage('Checkout') {
+            try {
+                container('jnlp') {
+                    checkout scm
+                }
+                slackSend(
+                    channel: '#jenkins-alerts',
+                    color: 'good',
+                    message: "Build #${env.BUILD_NUMBER}: Checkout completed."
+                )
+            } catch (Exception err) {
+                slackSend(
+                    channel: '#jenkins-alerts',
+                    color: 'danger',
+                    message: "Build #${env.BUILD_NUMBER}: Checkout failed."
+                )
+                throw err
+            }
         } // End of Checkout
 
         stage('Build Image and Filesystem Scan') {
             parallel(
                 'Build Docker Image': {
                     stage('Build Docker Image') {
-                        container('docker') {
-                            script {
-                                dockerImage = docker.build(
-                                    "${APP_IMAGE}:${APP_TAG}",
-                                    "."
-                                )
+                        try {
+                            container('docker') {
+                                script {
+                                    dockerImage = docker.build(
+                                        "${APP_IMAGE}:${APP_TAG}",
+                                        "."
+                                    )
 
-                                sh "docker image inspect ${APP_IMAGE}:${APP_TAG}"
+                                    sh "docker image inspect ${APP_IMAGE}:${APP_TAG}"
+                                }
                             }
+                            slackSend(
+                                channel: '#jenkins-alerts',
+                                color: 'good',
+                                message: "Build #${env.BUILD_NUMBER}: Docker image was created."
+                            )
+                        } catch (Exception err) {
+                            slackSend(
+                                channel: '#jenkins-alerts',
+                                color: 'danger',
+                                message: "Build #${env.BUILD_NUMBER}: Checkout failed."
+                            )
+                            throw err
                         }
                     }
                 }, // End Build Docker Image
@@ -119,6 +142,7 @@ volumes: [
 
             slackSend(
                 channel: '#jenkins-alerts',
+                color: 'good',
                 message: "Build #${env.BUILD_NUMBER}: Docker image and filesystem scan completed."
             )
         } // End Build Image and Filesystem Scan
@@ -161,6 +185,7 @@ volumes: [
             }
             slackSend(
                 channel: '#jenkins-alerts',
+                color: 'good',
                 message: "Build #${env.BUILD_NUMBER}: smoke test passed."
             )
         } // End Smoke Test
@@ -233,6 +258,7 @@ volumes: [
 
             slackSend(
                 channel: '#jenkins-alerts',
+                color: 'good',
                 message: "Build #${env.BUILD_NUMBER}: security scans completed."
             )
         } // End Security Scans
@@ -246,6 +272,7 @@ volumes: [
             }
             slackSend(
                 channel: '#jenkins-alerts',
+                color: 'good',
                 message: "Build #${env.BUILD_NUMBER}: image pushed to Docker Hub."
             )
         } // End Push to DockerHub
@@ -300,11 +327,5 @@ volumes: [
                 message: "Build #${env.BUILD_NUMBER}: Template pushed to GitOps."
             )
         } // End Push Template to GitOps
-
-        slackSend(
-            channel: '#jenkins-alerts',
-            color: 'good',
-            message: "Build #${env.BUILD_NUMBER} completed successfully!!"
-        )
     }
 }

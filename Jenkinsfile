@@ -9,7 +9,7 @@ properties([
         ),
         choice(
             name: 'DEPLOY_ENV',
-            choices: ['dev', 'qa', 'prod'],
+            choices: ['dev', 'qa', 'prd'],
             description: 'Environment for the GitOps manifest'
         )
     ])

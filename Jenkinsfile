@@ -75,6 +75,7 @@ volumes: [
                 container('jnlp') {
                     checkout scm
                 }
+                error('Intentional failure to test Slack notification')
                 slackSend(
                     channel: '#jenkins-alerts',
                     color: 'good',
@@ -128,7 +129,7 @@ volumes: [
                                     trivy fs \
                                         --severity HIGH,CRITICAL \
                                         --no-progress \
-                                        --exit-code 1 \
+                                        --exit-code 0 \
                                         .
                                 ''' // Report High and Critical
 

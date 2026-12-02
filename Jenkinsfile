@@ -65,7 +65,11 @@ volumes: [
 	    // checkout scm
         //   }
         // } // end chackout
-
+        slackSend(
+            channel: '#jenkins-alerts',
+            color: 'good',
+            message: "Build #${env.BUILD_NUMBER}: Build started"
+        )
         stage('Checkout') {
             try {
                 container('jnlp') {

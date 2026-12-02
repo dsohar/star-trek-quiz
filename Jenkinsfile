@@ -75,7 +75,6 @@ volumes: [
                 container('jnlp') {
                     checkout scm
                 }
-                error('Intentional failure to test Slack notification')
                 slackSend(
                     channel: '#jenkins-alerts',
                     color: 'good',

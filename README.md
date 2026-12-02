@@ -209,7 +209,7 @@ helm rollback enterprise <revision>
 
 The Jenkins pipeline uses a Kubernetes-based agent and loads the `my-shared-library` Jenkins shared library. The active pipeline stages are currently defined in the Jenkinsfile; the shared library's SonarQube calls remain commented out.
 
-After checkout, Jenkins builds a Docker image in parallel with a Trivy filesystem scan. A smoke test then starts the image and checks the application's `/health` endpoint before the image is published. If the health check fails, the pipeline stops. Next, Jenkins runs three stages in parallel: a Trivy image scan, a Semgrep source-code scan, and a SonarQube placeholder that prints a message. Findings by Trivy and Semgrep are reported without failing the build.
+After checkout, Jenkins builds a Docker image in parallel with a Trivy filesystem scan. A smoke test then starts the image and checks the application's `/health` endpoint before the image is published. If the health check fails, the pipeline stops. Next, Jenkins runs three stages in parallel: a Trivy image scan, a Semgrep source-code scan, and a SonarQube placeholder that prints a message. Trivy reports HIGH and CRITICAL findings and fails the build if it finds a CRITICAL vulnerability. Semgrep findings are reported without failing the build.
 
 Jenkins tags the image as `2.2.<BUILD_NUMBER>` and pushes that version and `latest` to Docker Hub.
 
@@ -229,7 +229,7 @@ The repository layout allows additional environment folders, but QA and producti
 
 * **Leaderboard:** Each Pod writes its own local JSON file; scores are neither shared nor durable across container replacement.
 * **Flask secret:** The chart's `replace-me` value is a demo placeholder. The generated GitOps manifest includes it as Kubernetes Secret `stringData`; use an appropriate secret-management approach for a real deployment and do not commit real keys.
-* **Trivy:** The scan reports HIGH and CRITICAL findings but does not fail the pipeline on vulnerabilities.
+* **Trivy:** The scans report HIGH and CRITICAL findings. CRITICAL vulnerabilities fail the pipeline. HIGH vulnerabilities are reported only.
 * **Ingress:** By default, the hostname uses the Helm release name and `ingress.ip` to form `<release-name>.<IP>.nip.io`. The default IP is specific to the exercise; set `ingress.ip` for your cluster or provide a complete hostname with `ingress.host`.
 
 ---

@@ -4,7 +4,7 @@ properties([
     parameters([
         choice(
             name: 'DEPARTMENT',
-            choices: ['Engineering', 'Science', 'Medical', 'Operations', 'Security'],
+            choices: ['engineering', 'science', 'medical', 'operations', 'security'],
             description: 'Department that owns the application'
         ),
         choice(
@@ -16,7 +16,7 @@ properties([
 ])
 
 def APP_NAME = "star-trek-quiz"
-def DEPARTMENT = params.DEPARTMENT ?: 'engineering'
+def DEPARTMENT = (params.DEPARTMENT ?: 'engineering').toLowerCase()
 def DEPLOY_ENV = params.DEPLOY_ENV ?: 'dev'
 def REPO = "dsohar"  // Replace with your DockerHub username
 def APP_IMAGE = "docker.io/${REPO}/${APP_NAME}"

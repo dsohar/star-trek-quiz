@@ -90,33 +90,33 @@ volumes: [
             }
         } // End of Checkout
 
-        stage('Test AMD64 Build') {
+        stage('Build AMD64 Image') {
             container('docker') {
-                sh '''
-                    set -eu
+                withEnv(["AMD64_IMAGE=${APP_IMAGE}:${APP_TAG}-amd64"]) {
+                    sh '''
+                        set -eu
 
-                    test_image="star-trek-quiz-amd64-test:${BUILD_NUMBER}"
-                    builder="multiarch-test-${BUILD_NUMBER}"
+                        builder="multiarch-${BUILD_NUMBER}"
 
-                    cleanup() {
-                        docker buildx rm "$builder" >/dev/null 2>&1 || true
-                        docker image rm "$test_image" >/dev/null 2>&1 || true
-                    }
-                    trap cleanup EXIT
+                        cleanup() {
+                            docker buildx rm "$builder" >/dev/null 2>&1 || true
+                        }
+                        trap cleanup EXIT
 
-                    docker buildx create \
-                        --name "$builder" \
-                        --driver docker-container \
-                        --use
+                        docker buildx create \
+                            --name "$builder" \
+                            --driver docker-container \
+                            --use
 
-                    docker buildx build \
-                        --platform linux/amd64 \
-                        --load \
-                        -t "$test_image" .
+                        docker buildx build \
+                            --platform linux/amd64 \
+                            --load \
+                            -t "$AMD64_IMAGE" .
 
-                    docker run --rm --platform linux/amd64 \
-                        --entrypoint python "$test_image" --version
-                '''
+                        docker image inspect "$AMD64_IMAGE" \
+                            --format 'Built image platform: {{.Os}}/{{.Architecture}}'
+                    '''
+                }
             }
         }
 

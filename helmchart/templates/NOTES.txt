@@ -15,8 +15,19 @@ Ingress:
   {{ .Values.ingress.host | default (printf "%s.%s.nip.io" .Release.Name .Values.ingress.ip) }}
 {{- else }}
 
+{{- if .Values.ingress.enabled }}
+
+Ingress:
+  {{- if .Values.ingress.hostless }}
+  Hostless; use the ingress controller's address.
+  {{- else }}
+  {{ .Values.ingress.host | default (printf "%s.%s.nip.io" .Release.Name .Values.ingress.ip) }}
+  {{- end }}
+{{- else }}
+
 Ingress:
   Disabled
+{{- end }}
 {{- end }}
 
 Status:

@@ -90,17 +90,32 @@ volumes: [
             }
         } // End of Checkout
 
-        stage('Check Docker Platforms') {
+        stage('Test AMD64 Build') {
             container('docker') {
                 sh '''
-                    echo "Docker container architecture:"
-                    uname -m
+                    set -eu
 
-                    echo "Buildx version:"
-                    docker buildx version || true
+                    test_image="star-trek-quiz-amd64-test:${BUILD_NUMBER}"
+                    builder="multiarch-test-${BUILD_NUMBER}"
 
-                    echo "Available builders:"
-                    docker buildx ls || true
+                    cleanup() {
+                        docker buildx rm "$builder" >/dev/null 2>&1 || true
+                        docker image rm "$test_image" >/dev/null 2>&1 || true
+                    }
+                    trap cleanup EXIT
+
+                    docker buildx create \
+                        --name "$builder" \
+                        --driver docker-container \
+                        --use
+
+                    docker buildx build \
+                        --platform linux/amd64 \
+                        --load \
+                        -t "$test_image" .
+
+                    docker run --rm --platform linux/amd64 \
+                        --entrypoint python "$test_image" --version
                 '''
             }
         }

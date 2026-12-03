@@ -90,6 +90,21 @@ volumes: [
             }
         } // End of Checkout
 
+        stage('Check Docker Platforms') {
+            container('docker') {
+                sh '''
+                    echo "Docker container architecture:"
+                    uname -m
+
+                    echo "Buildx version:"
+                    docker buildx version || true
+
+                    echo "Available builders:"
+                    docker buildx ls || true
+                '''
+            }
+        }
+
         stage('Build Image and Filesystem Scan') {
             parallel(
                 'Build Docker Image': {

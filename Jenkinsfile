@@ -414,7 +414,7 @@ volumes: [
         slackSend(
             channel: '#jenkins-alerts',
             color: 'good',
-            message: "Build #${env.BUILD_NUMBER}: Build Completed"
+            message: "Build #${env.BUILD_NUMBER}: Build completed"
         )
     }
 }

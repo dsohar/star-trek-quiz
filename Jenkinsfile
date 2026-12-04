@@ -192,7 +192,10 @@ volumes: [
        stage('Smoke Test') {
             try {
                 container('docker') {
-                    withEnv(["SMOKE_IMAGE=${APP_IMAGE}:${APP_TAG}"]) {
+                    withEnv([
+                        "ARM64_IMAGE=${APP_IMAGE}:${APP_TAG}",
+                        "AMD64_IMAGE=${APP_IMAGE}:${APP_TAG}-amd64"
+                    ]) {
                         sh '''
                             set -eu
 
@@ -203,26 +206,35 @@ volumes: [
                             }
                             trap cleanup EXIT
 
-                            docker run -d \
-                                --name "$container_name" \
-                                -p 127.0.0.1:5001:5001 \
-                                "$SMOKE_IMAGE"
+                            for image in "$ARM64_IMAGE" "$AMD64_IMAGE"; do
+                                echo "Smoke testing $image"
 
-                            echo "Waiting for the application health endpoint..."
+                                docker run -d \
+                                    --name "$container_name" \
+                                    -p 127.0.0.1:5001:5001 \
+                                    "$image"
 
-                            for attempt in $(seq 1 15); do
-                                if wget -q -O - http://127.0.0.1:5001/health; then
-                                    echo "Smoke test passed!"
-                                    exit 0
+                                ready=false
+
+                                for attempt in $(seq 1 15); do
+                                    if wget -q -O - http://127.0.0.1:5001/health; then
+                                        ready=true
+                                        break
+                                    fi
+
+                                    echo "Not ready yet; retrying..."
+                                    sleep 2
+                                done
+
+                                if [ "$ready" != "true" ]; then
+                                    echo "Smoke test failed for $image. Container logs:"
+                                    docker logs "$container_name"
+                                    exit 1
                                 fi
 
-                                echo "Not ready yet; retrying..."
-                                sleep 2
+                                echo "Smoke test passed for $image"
+                                cleanup
                             done
-
-                            echo "Smoke test failed. Container logs:"
-                            docker logs "$container_name"
-                            exit 1
                         '''
                     }
                 }

@@ -346,7 +346,13 @@ volumes: [
         stage('Create HELM Template') {
             try {
                 container('deployer') {
-                    sh "helm template ${APP_NAME} ./helmchart --set-string image.tag=${APP_TAG} > ${APP_NAME}-template.yaml"
+                    sh """
+                        helm template ${APP_NAME} ./helmchart \
+                            --set-string image.tag=${APP_TAG} \
+                            --set ingress.className=traefik \
+                            --set-string ingress.host=quiz.danielsohar.com \
+                            > ${APP_NAME}-template.yaml
+                    """
                 }
                 slackSend(
                     channel: '#jenkins-alerts',

@@ -28,3 +28,13 @@ ingress:
 leaderboardStorage:
   size: 1Gi
   storageClassName: local-path
+
+autoscaling:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 70
+
+podMonitor:
+  enabled: true
+  prometheusRelease: monitoring

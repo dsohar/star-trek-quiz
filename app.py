@@ -3,7 +3,8 @@ import os
 import random
 from pathlib import Path
 
-from flask import Flask, redirect, render_template, request, session
+from flask import Flask, Response, redirect, render_template, request, session
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 app = Flask(__name__)
 
@@ -19,6 +20,11 @@ app.secret_key = SECRET_KEY
 @app.route("/health")
 def health():
     return {"status": "healthy"}, 200
+
+
+@app.route("/metrics")
+def metrics():
+    return Response(generate_latest(), content_type=CONTENT_TYPE_LATEST)
 
 
 def load_questions() -> list:

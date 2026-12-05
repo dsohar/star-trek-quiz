@@ -18,6 +18,21 @@ spec:
         {{- include "star-trek-quiz.selectorLabels" . | nindent 8 }}
 
     spec:
+      initContainers:
+        - name: initialize-leaderboard
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command:
+            - sh
+            - -c
+            - |
+              if [ ! -f /data/leaderboard.json ]; then
+                (set -C; printf '[]\n' > /data/leaderboard.json) 2>/dev/null \
+                  || test -f /data/leaderboard.json
+              fi
+          volumeMounts:
+            - name: leaderboard
+              mountPath: /data
       containers:
         - name: {{ .Chart.Name }}
 
@@ -54,6 +69,10 @@ spec:
                   name: {{ .Release.Name }}-{{ .Chart.Name }}-secret
                   key: secretKey
 
+          volumeMounts:
+            - name: leaderboard
+              mountPath: /data
+
           resources:
             requests:
               cpu: 100m
@@ -85,3 +104,8 @@ spec:
                   matchLabels:
                     {{- include "star-trek-quiz.selectorLabels" . | nindent 20 }}
                 topologyKey: kubernetes.io/hostname
+
+      volumes:
+        - name: leaderboard
+          persistentVolumeClaim:
+            claimName: {{ .Release.Name }}-{{ .Chart.Name }}-leaderboard

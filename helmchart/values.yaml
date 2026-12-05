@@ -8,7 +8,7 @@ image:
 app:
   port: 5001
   questionsFile: "/app/star-trek-quiz.json"
-  leaderboardFile: "/app/leaderboard.json"
+  leaderboardFile: "/data/leaderboard.json"
 
 secret:
   secretKey: "replace-me" # real key should not be pushed to git
@@ -25,3 +25,6 @@ ingress:
   ip: 192.168.49.2
   pathType: Prefix
 
+leaderboardStorage:
+  size: 1Gi
+  storageClassName: local-path

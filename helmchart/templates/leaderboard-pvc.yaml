@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+
+metadata:
+  name: {{ .Release.Name }}-{{ .Chart.Name }}-leaderboard
+  labels:
+    {{- include "star-trek-quiz.labels" . | nindent 4 }}
+
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: {{ .Values.leaderboardStorage.storageClassName | quote }}
+  resources:
+    requests:
+      storage: {{ .Values.leaderboardStorage.size }}

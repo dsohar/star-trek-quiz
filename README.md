@@ -24,7 +24,7 @@ After each answer, the player is shown whether the answer was correct and their 
 
 The leaderboard displays the top 10 scores.
 
-> **Note:** The leaderboard is a JSON file inside each container. Kubernetes Pods do not share scores, and scores can be lost when a container is replaced or removed. Shared persistent storage or a database is a possible future improvement.
+> **Leaderboard storage:** In the AWS Kubernetes deployment, quiz Pods mount a shared volume for the leaderboard JSON file. Scores survive a Pod restart, but the data is lost when the Terraform-managed EC2 environment is destroyed. The application rewrites the JSON file without coordinating concurrent writes, so simultaneous score submissions can overwrite each other. A standalone Docker container uses its own local leaderboard file.
 
 ---
 
@@ -231,7 +231,7 @@ The repository layout allows additional environment folders, but QA and producti
 
 ### Course project limitations
 
-* **Leaderboard:** Each Pod writes its own local JSON file; scores are neither shared nor durable across container replacement.
+* **Leaderboard:** The Kubernetes deployment uses a shared JSON file on single-node storage. Scores do not survive `terraform destroy`, and simultaneous score submissions can overwrite each other because writes are not coordinated.
 * **Flask secret:** The chart's `replace-me` value is a demo placeholder. The generated GitOps manifest includes it as Kubernetes Secret `stringData`; use an appropriate secret-management approach for a real deployment and do not commit real keys.
 * **Trivy:** The scans report HIGH and CRITICAL findings. CRITICAL vulnerabilities fail the pipeline. HIGH vulnerabilities are reported only.
 * **Ingress:** By default, the hostname uses the Helm release name and `ingress.ip` to form `<release-name>.<IP>.nip.io`. The default IP is specific to the exercise; set `ingress.ip` for your cluster or provide a complete hostname with `ingress.host`.

@@ -90,7 +90,7 @@ volumes: [
             }
         } // End of Checkout
 
-        stage('Build Image and Filesystem Scan') {
+        stage('Build Image and Filesystem Scans') {
             parallel(
                 'Build Docker Image': {
                     stage('Build Docker Image') {
@@ -144,20 +144,42 @@ volumes: [
                             slackSend(
                                 channel: '#jenkins-alerts',
                                 color: 'good',
-                                message: "Build #${env.BUILD_NUMBER}: Trivy filesystem scan completed"
+                                message: "Build #${env.BUILD_NUMBER}: Trivy file scan completed"
                             )
                         } catch (Exception err) {
                             slackSend(
                                 channel: '#jenkins-alerts',
                                 color: 'danger',
-                                message: "Build #${env.BUILD_NUMBER}: Trivy filesystem scan failed"
+                                message: "Build #${env.BUILD_NUMBER}: Trivy file scan failed"
                             )
                             throw err
                         }
                     }
-                } // End Trivy Filesystem Scan
+                }, // End Trivy Filesystem Scan
+
+                'Semgrep Scan': {
+                    stage('Semgrep Scan') {
+                        try {
+                            container('semgrep') {
+                                sh 'semgrep scan --config auto .'
+                            }
+                            slackSend(
+                                channel: '#jenkins-alerts',
+                                color: 'good',
+                                message: "Build #${env.BUILD_NUMBER}: Semgrep file scan completed"
+                            )                        
+                        } catch (Exception err) {
+                            slackSend(
+                                channel: '#jenkins-alerts',
+                                color: 'danger',
+                                message: "Build #${env.BUILD_NUMBER}: Semgrep file scan failed"
+                            )
+                            throw err
+                        }
+                    }
+                } // End Semgrep Scan
             )
-        } // End Build Image and Filesystem Scan
+        } // End Build Image and Filesystem Scans
 
        stage('Smoke Test') {
             try {
@@ -211,7 +233,7 @@ volumes: [
             }
         } // End Smoke Test
 
-        stage('Security Scans') {
+        stage('Image Scans') {
             parallel(
                 'Trivy Image Scan': {
                     stage('Trivy Image Scan') {
@@ -294,31 +316,9 @@ volumes: [
                             throw err
                         }
                     }
-                }, // End SonarQube Scan
-
-                'Semgrep Scan': {
-                    stage('Semgrep Scan') {
-                        try {
-                            container('semgrep') {
-                                sh 'semgrep scan --config auto .'
-                            }
-                            slackSend(
-                                channel: '#jenkins-alerts',
-                                color: 'good',
-                                message: "Build #${env.BUILD_NUMBER}: Semgrep scan completed"
-                            )                        
-                        } catch (Exception err) {
-                            slackSend(
-                                channel: '#jenkins-alerts',
-                                color: 'danger',
-                                message: "Build #${env.BUILD_NUMBER}: Semgrep scan failed"
-                            )
-                            throw err
-                        }
-                    }
-                } // End Semgrep Scan
+                } // End SonarQube Scan
             )
-        } // End Security Scans
+        } // End Image Scans
 
         stage('Push to DockerHub') {
             try {

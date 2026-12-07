@@ -16,7 +16,7 @@ properties([
 ])
 
 def APP_NAME = "star-trek-quiz"
-def DEPARTMENT = (params.DEPARTMENT ?: 'engineering').toLowerCase()
+def DEPARTMENT = (params.DEPARTMENT ?: 'engineering')
 def DEPLOY_ENV = params.DEPLOY_ENV ?: 'dev'
 def REPO = "dsohar"  // Replace with your DockerHub username
 def APP_IMAGE = "docker.io/${REPO}/${APP_NAME}"

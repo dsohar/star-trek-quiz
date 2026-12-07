@@ -343,7 +343,7 @@ volumes: [
             }
         } // End Push to DockerHub
 
-        stage('Create HELM Template') {
+        stage('Create HELM Manifest') {
             try {
                 container('deployer') {
                     sh """
@@ -357,19 +357,19 @@ volumes: [
                 slackSend(
                     channel: '#jenkins-alerts',
                     color: 'good',
-                    message: "Build #${env.BUILD_NUMBER}: HELM template created"
+                    message: "Build #${env.BUILD_NUMBER}: HELM manifest created"
                 )
             } catch (Exception err) {
                 slackSend(
                     channel: '#jenkins-alerts',
                     color: 'danger',
-                    message: "Build #${env.BUILD_NUMBER}: HELM template creation failed"
+                    message: "Build #${env.BUILD_NUMBER}: HELM manifest creation failed"
                 )
                 throw err
             }
         } // End Create HELM Template
 
-        stage('Push Template to GitOps') {
+        stage('Push Manifest to GitOps') {
             try {
                 container('deployer') {
                     withCredentials([
@@ -412,7 +412,7 @@ volumes: [
                 slackSend(
                     channel: '#jenkins-alerts',
                     color: 'danger',
-                    message: "Build #${env.BUILD_NUMBER}: Template push to GitOps failed"
+                    message: "Build #${env.BUILD_NUMBER}: Manifest push to GitOps failed"
                 )
                 throw err
             }

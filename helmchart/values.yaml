@@ -16,7 +16,7 @@ secret:
 service:
   type: ClusterIP
   port: 5001
-
+  
 ingress:
   enabled: true
   className: nginx
@@ -25,7 +25,7 @@ ingress:
   pathType: Prefix
 
 leaderboardStorage:
-  size: 10Mi
+  size: 1Gi
   storageClassName: local-path
 
 autoscaling:

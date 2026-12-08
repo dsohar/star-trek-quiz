@@ -4,7 +4,7 @@ Release:
   {{ .Release.Name }}
 
 Service:
-  {{ .Release.Name }}-{{ .Chart.Name }}
+  {{ .Release.Name }}-{{ .Chart.Name }}-svc
 
 Port:
   {{ .Values.service.port }}

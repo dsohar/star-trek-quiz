@@ -1,7 +1,7 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ .Release.Name }}-{{ .Chart.Name }}
+  name: {{ .Release.Name }}-{{ .Chart.Name }}-deployment
   labels:
     {{- include "star-trek-quiz.labels" . | nindent 4 }}
 
@@ -36,7 +36,7 @@ spec:
             - name: leaderboard
               mountPath: /data
       containers:
-        - name: {{ .Chart.Name }}
+        - name: {{ .Chart.Name }}-container
 
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}

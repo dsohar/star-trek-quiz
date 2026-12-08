@@ -3,7 +3,7 @@ apiVersion: monitoring.coreos.com/v1
 kind: PodMonitor
 
 metadata:
-  name: {{ .Release.Name }}-{{ .Chart.Name }}
+  name: {{ .Release.Name }}-{{ .Chart.Name }}-podmonitor
   labels:
     {{- include "star-trek-quiz.labels" . | nindent 4 }}
     release: {{ .Values.podMonitor.prometheusRelease | quote }}

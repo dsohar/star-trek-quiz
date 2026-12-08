@@ -66,7 +66,10 @@ star-trek-quiz/
 │       ├── _helpers.tpl
 │       ├── configmap.yaml
 │       ├── deployment.yaml
+│       ├── hpa.yaml
 │       ├── ingress.yaml
+│       ├── leaderboard-pvc.yaml
+│       ├── podmonitor.yaml
 │       ├── secret.yaml
 │       └── service.yaml
 │
@@ -104,7 +107,10 @@ star-trek-quiz/
 | `helmchart/values.yaml`               | Contains configurable values used by the Helm chart.             |
 | `helmchart/templates/deployment.yaml` | Defines the Kubernetes Deployment and application Pods.          |
 | `helmchart/templates/service.yaml`    | Defines the Kubernetes Service.                                  |
-| `helmchart/templates/ingress.yaml`    | Defines the NGINX Ingress.                                       |
+| `helmchart/templates/ingress.yaml`    | Defines the configurable Ingress.                                |
+| `helmchart/templates/hpa.yaml`        | Defines the CPU-based Horizontal Pod Autoscaler.                 |
+| `helmchart/templates/leaderboard-pvc.yaml` | Requests storage for the shared leaderboard.                 |
+| `helmchart/templates/podmonitor.yaml` | Defines how Prometheus discovers quiz Pod metrics.               |
 | `helmchart/templates/configmap.yaml`  | Creates the ConfigMap used for application configuration.        |
 | `helmchart/templates/secret.yaml`     | Creates the Kubernetes Secret used for the Flask secret key.     |
 | `helmchart/templates/_helpers.tpl`    | Contains reusable Helm template labels.                          |
@@ -153,11 +159,12 @@ Jenkins publishes a build-numbered image and also updates `latest`. Tags can be 
 The Helm chart deploys the application to Kubernetes using the Docker image from Docker Hub.
 
 The deployment includes:
-* 3 application replicas
+* A CPU-based Horizontal Pod Autoscaler, configured by default for 1 to 3 replicas
 * A ClusterIP Service
-* An NGINX Ingress
+* A configurable Ingress, defaulting to NGINX
 * A ConfigMap
 * A Kubernetes Secret
+* A shared leaderboard volume claim and a PodMonitor for Prometheus metrics
 * Liveness and readiness probes
 * CPU and memory resource requests and limits
 * Pod anti-affinity to prefer distributing replicas across different Kubernetes nodes.
@@ -216,6 +223,8 @@ After checkout, Jenkins builds a Docker image in parallel with a Trivy filesyste
 Jenkins tags the image as `2.2.<BUILD_NUMBER>` and pushes that version and `latest` to Docker Hub.
 
 Jenkins renders `./helmchart` with `helm template`, setting the image tag to the current build number. It commits the generated manifest to the [GitOps repository](https://github.com/dsohar/GitOps), under: `systems/<department>/<environment>/star-trek-quiz.yaml`
+
+For the AWS deployment, Jenkins renders the Ingress for Traefik with the `quiz.danielsohar.com` hostname. The chart's direct-install defaults use NGINX and a hostname based on `ingress.ip`.
 
 The Jenkins job provides department and environment choices, defaulting to `engineering` and `dev`. The Argo CD ApplicationSet currently discovers dev manifests and creates an Application for each one. Each Application deploys to the namespace named after its department, creating the namespace if needed.
 

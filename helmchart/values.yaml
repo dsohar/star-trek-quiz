@@ -21,12 +21,11 @@ ingress:
   enabled: true
   className: nginx
   host: ""
-  hostless: false
   ip: 192.168.49.2
   pathType: Prefix
 
 leaderboardStorage:
-  size: 1Gi
+  size: 10Mi
   storageClassName: local-path
 
 autoscaling:

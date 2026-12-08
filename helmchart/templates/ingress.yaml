@@ -20,7 +20,5 @@ spec:
                 name: {{ .Release.Name }}-{{ .Chart.Name }}-svc
                 port:
                   number: {{ .Values.service.port }}
-      {{- if not .Values.ingress.hostless }}
       host: {{ .Values.ingress.host | default (printf "%s.%s.nip.io" .Release.Name .Values.ingress.ip) | quote }}
-      {{- end }}
 {{- end }}
